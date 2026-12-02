@@ -6,16 +6,21 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "plugins": [
       [
         "expo-image-picker",
         {
           "photosPermission": "O aplicativo precisa de acesso às suas fotos para o perfil dos membros."
+        }
+      ],
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
         }
       ]
     ],
@@ -30,12 +35,7 @@
       },
       "permissions": [
         "android.permission.RECORD_AUDIO"
-      ],
-      "splash": {
-        "image": "./assets/splash.png",
-        "resizeMode": "contain",
-        "backgroundColor": "#ffffff"
-      }
+      ]
     },
     "web": {
       "backgroundColor": "#ffffff"
@@ -44,6 +44,12 @@
       "eas": {
         "projectId": "da1ad319-1dc8-4300-8980-aae41a20ebb5"
       }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/da1ad319-1dc8-4300-8980-aae41a20ebb5"
     }
   }
 }
