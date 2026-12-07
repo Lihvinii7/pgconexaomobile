@@ -98,7 +98,7 @@ function ChamadaScreen() {
           pontos: 0,
           pontos_trimestre: 0,
           participa_pg: true,
-          participa_es: true
+          participa_es: false
         }]);
 
       if (error) throw error;
@@ -106,7 +106,7 @@ function ChamadaScreen() {
       const novo = { nome: nomeLimpo, vis: false, vol: false, pre: false, pon: false, din: false };
       setMembros([novo, ...membros]);
       setNovoNome('');
-      Alert.alert("Sucesso", `${nomeLimpo} adicionado ao banco!`);
+      Alert.alert("Sucesso", `${nomeLimpo} adicionado apenas no PG!`);
     } catch (error) {
       Alert.alert("Erro ao cadastrar", error.message || "Não foi possível salvar o novo membro no servidor.");
       console.error(error);
@@ -179,12 +179,22 @@ function ChamadaScreen() {
 
   const confirmarExclusao = async (nome) => {
     try {
-      const { error } = await supabase.from('membros').delete().eq('nome', nome);
+      const { data, error } = await supabase
+        .from('membros')
+        .delete()
+        .eq('nome', nome)
+        .select();
+
       if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error("Nenhum registro excluído no servidor (verifique as permissões RLS).");
+      }
+
       setMembros(prev => prev.filter(m => m.nome !== nome));
       Alert.alert("Sucesso", "Membro removido do servidor.");
     } catch (error) {
-      Alert.alert("Erro", "Não foi possível remover.");
+      Alert.alert("Erro ao remover", error.message || "Não foi possível remover.");
+      console.error(error);
     }
   };
    
