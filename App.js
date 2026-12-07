@@ -60,12 +60,16 @@ function ChamadaScreen() {
   const fetchMembros = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase.from('membros').select('nome, avatar_url').order('nome');
+      const { data, error } = await supabase
+        .from('membros')
+        .select('nome, avatar_url, foto_url')
+        .neq('participa_pg', false)
+        .order('nome');
       if (error) throw error;
       
       const listaFormatada = data.map((m) => ({
         nome: m.nome,
-        avatar_url: m.avatar_url,
+        avatar_url: m.avatar_url || m.foto_url,
         vis: false, vol: false, pre: false, pon: false, din: false
       }));
       setMembros(listaFormatada);
@@ -75,6 +79,7 @@ function ChamadaScreen() {
       setLoading(false);
     }
   };
+
 
   useEffect(() => { fetchMembros(); }, []);
 
@@ -486,11 +491,18 @@ function RankingScreen() {
     try {
       const { data, error } = await supabase
         .from('membros')
-        .select('nome, pontos, avatar_url')
+        .select('nome, pontos, avatar_url, foto_url')
+        .neq('participa_pg', false)
         .order('pontos', { ascending: false });
 
       if (error) throw error;
-      if (data) setRanking(data);
+      if (data) {
+        const formatados = data.map((item) => ({
+          ...item,
+          avatar_url: item.avatar_url || item.foto_url,
+        }));
+        setRanking(formatados);
+      }
     } catch (err) {
       console.error(err.message);
     } finally {
@@ -594,16 +606,71 @@ function RankingScreen() {
             </View>
           ))}
         </View>
-
-        <TouchableOpacity onPress={fetchRanking} style={styles.floatBtnUpdate}>
+<TouchableOpacity
+          onPress={fetchRanking}
+          style={[styles.floatBtnUpdate, { position: 'relative', bottom: 0, marginTop: 25, width: '80%', justifyContent: 'center' }]}
+        >
            <Trophy color="#fff" size={20} />
            <Text style={{ color: '#fff', fontWeight: 'bold', marginLeft: 10 }}>ATUALIZAR LISTA</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={zerarRankingAnual}
+          style={{
+            backgroundColor: 'rgba(239, 68, 68, 0.15)',
+            borderWidth: 1,
+            borderColor: '#ef4444',
+            paddingVertical: 13,
+            borderRadius: 30,
+            width: '80%',
+            alignSelf: 'center',
+            alignItems: 'center',
+            marginTop: 12,
+          }}
+        >
+          <Text style={{ color: '#ef4444', fontWeight: 'bold', fontSize: 13 }}>
+            🔄 ZERAR RANKING ANUAL
+          </Text>
         </TouchableOpacity>
         
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+
+const zerarRankingAnual = () => {
+    Alert.alert(
+      "Zerar Ranking Anual",
+      "Tem certeza que deseja zerar os pontos anuais do PG de todos os participantes? (Os pontos trimestrais da Escola Sabatina no portal não serão alterados.)",
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Zerar Tudo",
+          style: "destructive",
+          onPress: async () => {
+            setLoading(true);
+            try {
+              const { error } = await supabase
+                .from('membros')
+                .update({ pontos: 0 })
+                .neq('nome', '');
+
+              if (error) throw error;
+
+              await fetchRanking();
+              Alert.alert("Sucesso!", "Ranking anual zerado para a nova temporada!");
+            } catch (err) {
+              Alert.alert("Erro", "Não foi possível zerar o ranking: " + err.message);
+            } finally {
+              setLoading(false);
+            }
+          }
+        }
+      ]
+    );
+  };
+
 
 // --- TELA DE SORTEIO ---
 function SorteioScreen() {
