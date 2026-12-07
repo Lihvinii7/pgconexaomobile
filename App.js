@@ -80,7 +80,6 @@ function ChamadaScreen() {
     }
   };
 
-
   useEffect(() => { fetchMembros(); }, []);
 
   const togglePonto = (nome, campo) => {
@@ -88,21 +87,28 @@ function ChamadaScreen() {
   };
 
   const adicionarMembroManual = async () => {
-    if (novoNome.trim() === '') return;
-    
+    const nomeLimpo = novoNome.trim();
+    if (nomeLimpo === '') return;
+
     try {
       const { error } = await supabase
         .from('membros')
-        .insert([{ nome: novoNome, pontos: 0 }]);
+        .insert([{
+          nome: nomeLimpo,
+          pontos: 0,
+          pontos_trimestre: 0,
+          participa_pg: true,
+          participa_es: true
+        }]);
 
       if (error) throw error;
 
-      const novo = { nome: novoNome, vis: false, vol: false, pre: false, pon: false, din: false };
+      const novo = { nome: nomeLimpo, vis: false, vol: false, pre: false, pon: false, din: false };
       setMembros([novo, ...membros]);
       setNovoNome('');
-      Alert.alert("Sucesso", `${novoNome} adicionado ao banco!`);
+      Alert.alert("Sucesso", `${nomeLimpo} adicionado ao banco!`);
     } catch (error) {
-      Alert.alert("Erro", "Não foi possível salvar o novo membro no servidor.");
+      Alert.alert("Erro ao cadastrar", error.message || "Não foi possível salvar o novo membro no servidor.");
       console.error(error);
     }
   };
@@ -535,6 +541,38 @@ function RankingScreen() {
     );
   };
 
+  const zerarRankingAnual = () => {
+    Alert.alert(
+      "Zerar Ranking Anual",
+      "Tem certeza que deseja zerar os pontos anuais do PG de todos os participantes? (Os pontos trimestrais da Escola Sabatina no portal não serão alterados.)",
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Zerar Tudo",
+          style: "destructive",
+          onPress: async () => {
+            setLoading(true);
+            try {
+              const { error } = await supabase
+                .from('membros')
+                .update({ pontos: 0 })
+                .neq('nome', '');
+
+              if (error) throw error;
+
+              await fetchRanking();
+              Alert.alert("Sucesso!", "Ranking anual zerado para a nova temporada!");
+            } catch (err) {
+              Alert.alert("Erro", "Não foi possível zerar o ranking: " + err.message);
+            } finally {
+              setLoading(false);
+            }
+          }
+        }
+      ]
+    );
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={{ paddingBottom: 150 }}>
@@ -606,7 +644,8 @@ function RankingScreen() {
             </View>
           ))}
         </View>
-<TouchableOpacity
+
+        <TouchableOpacity
           onPress={fetchRanking}
           style={[styles.floatBtnUpdate, { position: 'relative', bottom: 0, marginTop: 25, width: '80%', justifyContent: 'center' }]}
         >
@@ -637,40 +676,6 @@ function RankingScreen() {
     </SafeAreaView>
   );
 }
-
-
-const zerarRankingAnual = () => {
-    Alert.alert(
-      "Zerar Ranking Anual",
-      "Tem certeza que deseja zerar os pontos anuais do PG de todos os participantes? (Os pontos trimestrais da Escola Sabatina no portal não serão alterados.)",
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Zerar Tudo",
-          style: "destructive",
-          onPress: async () => {
-            setLoading(true);
-            try {
-              const { error } = await supabase
-                .from('membros')
-                .update({ pontos: 0 })
-                .neq('nome', '');
-
-              if (error) throw error;
-
-              await fetchRanking();
-              Alert.alert("Sucesso!", "Ranking anual zerado para a nova temporada!");
-            } catch (err) {
-              Alert.alert("Erro", "Não foi possível zerar o ranking: " + err.message);
-            } finally {
-              setLoading(false);
-            }
-          }
-        }
-      ]
-    );
-  };
-
 
 // --- TELA DE SORTEIO ---
 function SorteioScreen() {
